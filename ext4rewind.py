@@ -89,11 +89,19 @@ def print_journal(fs, args):
     if args.blocks:
         block_ranges = parse_blocks(args.blocks)
 
+    epoch = datetime.date(1970, 1, 1)
+
     for commit in reversed(fs.journal_commits):
         ts = commit.timestamp.isoformat()
 
-        if args.timestamp and commit.timestamp > args.timestamp:
-            continue
+        if args.timestamp:
+            if commit.timestamp.date() == epoch:
+                print(
+                    f"cannot filter journal commit {commit.sequence_no} with timestamp {ts}",
+                    file=sys.stderr,
+                )
+            elif commit.timestamp > args.timestamp:
+                continue
 
         journal_blocks = []
 
@@ -118,6 +126,8 @@ def print_journal(fs, args):
 def rewind_inode(fs, args):
     inode = fs.inode_data_block(args.inode)
 
+    epoch = datetime.date(1970, 1, 1)
+
     for i, commit in enumerate(reversed(fs.journal_commits)):
         if args.count is not None and args.count == 0:
             break
@@ -131,8 +141,17 @@ def rewind_inode(fs, args):
 
         ts = commit.timestamp.isoformat()
 
-        if args.timestamp and commit.timestamp > args.timestamp:
-            continue
+        is_epoch = False
+
+        if args.timestamp:
+            if commit.timestamp.date() == epoch:
+                print(
+                    f"cannot filter journal commit {commit.sequence_no} with timestamp {ts}",
+                    file=sys.stderr,
+                )
+                is_epoch = True
+            elif commit.timestamp > args.timestamp:
+                continue
 
         for journal_block in commit.blocks:
             if args.count is not None and args.count == 0:
@@ -157,7 +176,7 @@ def rewind_inode(fs, args):
                 print()
                 sys.stdout.flush()
 
-                if args.count is not None:
+                if args.count is not None and not is_epoch:
                     args.count -= 1
 
     if args.verbose:
@@ -187,6 +206,8 @@ def rewind_dir(fs, args):
 
     dirent = DirectoryEntry(fs, inode, data)
 
+    epoch = datetime.date(1970, 1, 1)
+
     for i, commit in enumerate(reversed(fs.journal_commits)):
         if args.count is not None and args.count == 0:
             break
@@ -200,8 +221,17 @@ def rewind_dir(fs, args):
 
         ts = commit.timestamp.isoformat()
 
-        if args.timestamp and commit.timestamp > args.timestamp:
-            continue
+        is_epoch = False
+
+        if args.timestamp:
+            if commit.timestamp.date() == epoch:
+                print(
+                    f"cannot filter journal commit {commit.sequence_no} with timestamp {ts}",
+                    file=sys.stderr,
+                )
+                is_epoch = True
+            elif commit.timestamp > args.timestamp:
+                continue
 
         updated = False
 
@@ -245,7 +275,7 @@ def rewind_dir(fs, args):
                 print()
                 sys.stdout.flush()
 
-                if args.count is not None:
+                if args.count is not None and not is_epoch:
                     args.count -= 1
 
     if args.verbose:
@@ -253,6 +283,8 @@ def rewind_dir(fs, args):
 
 
 def rewind_extent(fs, args):
+    epoch = datetime.date(1970, 1, 1)
+
     for i, commit in enumerate(reversed(fs.journal_commits)):
         if args.count is not None and args.count == 0:
             break
@@ -266,8 +298,17 @@ def rewind_extent(fs, args):
 
         ts = commit.timestamp.isoformat()
 
-        if args.timestamp and commit.timestamp > args.timestamp:
-            continue
+        is_epoch = False
+
+        if args.timestamp:
+            if commit.timestamp.date() == epoch:
+                print(
+                    f"cannot filter journal commit {commit.sequence_no} with timestamp {ts}",
+                    file=sys.stderr,
+                )
+                is_epoch = True
+            elif commit.timestamp > args.timestamp:
+                continue
 
         for journal_block in commit.blocks:
             if args.count is not None and args.count == 0:
@@ -290,7 +331,7 @@ def rewind_extent(fs, args):
                 print()
                 sys.stdout.flush()
 
-                if args.count is not None:
+                if args.count is not None and not is_epoch:
                     args.count -= 1
 
     if args.verbose:
