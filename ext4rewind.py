@@ -27,6 +27,10 @@ class DirectoryEntry:
                 data = fs.read_data_block(block_no)
                 self.data.extend(data)
 
+    def shrink(self, count):
+        self.data_blocks = self.data_blocks[:count]
+        self.data = self.data[: count * self.block_size]
+
     def update_block_data(self, data_block_no, data):
         if not self.data:
             raise ValueError("Directory entry not read")
@@ -245,9 +249,22 @@ def rewind_dir(fs, args):
                 new_dirent = DirectoryEntry(fs, inode, data, read=False)
 
                 if new_dirent.data_blocks != dirent.data_blocks:
-                    raise NotImplementedError(
-                        f"Inode data blocks changed: {dirent.data_blocks} -> {new_dirent.data_blocks}"
-                    )
+                    if len(new_dirent.data_blocks) < len(dirent.data_blocks):
+                        # Directory entry shrank
+                        if (
+                            new_dirent.data_blocks
+                            == dirent.data_blocks[: len(new_dirent.data_blocks)]
+                        ):
+                            dirent.shrink(len(new_dirent.data_blocks))
+                        else:
+                            raise NotImplementedError(
+                                f"Inode data blocks shrank in journal block {journal_block.journal_block_no}: {dirent.data_blocks} -> {new_dirent.data_blocks}"
+                            )
+                    else:
+                        # Directory entry grew
+                        raise NotImplementedError(
+                            f"Inode data blocks grew in journal block {journal_block.journal_block_no}: {dirent.data_blocks} -> {new_dirent.data_blocks}"
+                        )
 
             elif journal_block.data_block_no in dirent.data_blocks:
                 data = fs.read_journal_block(journal_block.journal_block_no)
