@@ -107,7 +107,7 @@ def print_journal(fs, args):
             journal_blocks = commit.blocks
 
         if journal_blocks:
-            print(f"Journal Commit: {ts}")
+            print(f"Journal Commit: {commit.sequence_no} {ts}")
             for journal_block in journal_blocks:
                 print(
                     f"  Journal Block {journal_block.journal_block_no}: Data Block {journal_block.data_block_no}"

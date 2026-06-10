@@ -29,6 +29,7 @@ class JournalBlock:
 
 @dataclass
 class JournalCommit:
+    sequence_no: int
     timestamp: datetime.date
     blocks: list[JournalBlock]
 
@@ -144,11 +145,13 @@ class FileSystem:
                 commit_blocks.append(block)
             elif "Commit Block" in line:
                 i = int(line.split(":")[0].strip())
-                t = line.split(" ")[6]
-                s = t.split(")")[0]
-                ts = datetime.datetime.fromtimestamp(float(s), datetime.UTC)
+                attrs = line.split("(")[1].split(")")[0].split(",")
+                seq = attrs[0].split(":")[1].strip()
+                sec = attrs[1].split(":")[1].strip()
+                sn = int(seq)
+                ts = datetime.datetime.fromtimestamp(float(sec), datetime.UTC)
 
-                commit = JournalCommit(ts, commit_blocks)
+                commit = JournalCommit(sn, ts, commit_blocks)
                 self.journal_commits.append(commit)
 
                 commit_blocks = []
@@ -157,7 +160,7 @@ class FileSystem:
         if rc != 0:
             raise subprocess.CalledProcessError(cmd=" ".join(args), returncode=rc)
 
-        self.journal_commits.sort(key=lambda commit: commit.timestamp)
+        self.journal_commits.sort(key=lambda commit: commit.sequence_no)
 
     def inode_data_block(self, inode):
         for group in self.groups:
